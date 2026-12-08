@@ -1,0 +1,6 @@
+appId: com.t3tools.t3code
+---
+- extendedWaitUntil:
+    visible: ".*Wants to Use.*"
+    timeout: 20000
+- assertNotVisible: ".*already in progress.*"

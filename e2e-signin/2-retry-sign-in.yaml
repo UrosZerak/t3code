@@ -1,0 +1,17 @@
+appId: com.t3tools.t3code
+---
+- takeScreenshot: 04-back-from-other-app
+- runFlow:
+    when:
+      visible: "Cancel"
+    commands:
+      - tapOn: "Cancel"
+      - waitForAnimationToEnd
+- openLink: t3code://settings/auth
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 90000
+- tapOn: "Continue with GitHub"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 05-after-tapping-github-again

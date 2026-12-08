@@ -1,0 +1,19 @@
+appId: com.t3tools.t3code
+---
+- launchApp:
+    permissions:
+      all: allow
+- openLink: t3code://settings/auth
+- extendedWaitUntil:
+    visible: "Continue with GitHub"
+    timeout: 90000
+- takeScreenshot: 01-sign-in-screen
+- tapOn: "Continue with GitHub"
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 30000
+- takeScreenshot: 02-sign-in-consent-alert
+- tapOn: "Continue"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: 03-github-sheet-open

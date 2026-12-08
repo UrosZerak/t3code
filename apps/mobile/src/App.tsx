@@ -3,6 +3,7 @@ import { installComposerAttachmentUploads } from "./state/composer-attachment-up
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
+import * as Updates from "expo-updates";
 import { requireNativeModule } from "expo";
 import { useLocale } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
@@ -248,7 +249,12 @@ const appServiceDisposers = [
   startIncomingShareInbox(),
   installAgentNotificationNavigation(linkToAppPath),
   installAppShortcuts(linkToAppPath),
-  installAppUpdateChecks(),
+  installAppUpdateChecks({
+    isEnabled: true,
+    checkForUpdateAsync: async () => ({ isAvailable: true, isRollBackToEmbedded: false }),
+    fetchUpdateAsync: async () => ({ isNew: true, isRollBackToEmbedded: false }),
+    reloadAsync: () => Updates.reloadAsync(),
+  }),
   installShowcaseCapture(rootPathnameFromState),
 ];
 disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.hot, () => {

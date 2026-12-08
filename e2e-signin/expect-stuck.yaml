@@ -1,0 +1,5 @@
+appId: com.t3tools.t3code
+---
+- extendedWaitUntil:
+    visible: ".*already in progress.*"
+    timeout: 20000
