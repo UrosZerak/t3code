@@ -10,17 +10,9 @@ permissions:
 
 jobs:
   simulator:
-    name: ${{ matrix.variant }}
-    runs-on: macos-26-intel
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: without-fix
-            expectation: expect-stuck
-          - variant: with-fix
-            expectation: expect-works
+    name: Without and with the fix
+    runs-on: macos-26
+    timeout-minutes: 120
     env:
       NODE_OPTIONS: --max-old-space-size=8192
       APP_VARIANT: production
@@ -36,18 +28,11 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      - name: Remove the fix
-        if: matrix.variant == 'without-fix'
-        run: |
-          git show b83c9276 -- apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx | git apply -R
-          git diff --stat
-
       - name: Select newest Xcode
         run: |
           xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
-          xcrun simctl list runtimes
 
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
@@ -68,20 +53,21 @@ jobs:
       - name: Use the public production config
         run: cp .env.example .env
 
-      - name: Build release app for the simulator
+      - name: Build release app with the fix
         working-directory: apps/mobile
         run: |
           set -o pipefail
           pnpm exec expo prebuild --clean --platform ios
-          xcodebuild \
-            -workspace ios/T3Code.xcworkspace \
-            -scheme T3Code \
-            -configuration Release \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build \
-            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tail -300
+          ../../e2e-signin/build.sh "$RUNNER_TEMP/apps/with-fix.app"
+
+      # Only JavaScript changes, so this rebuild only re-bundles it.
+      - name: Rebuild without the fix
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          (cd ../.. && git show b83c9276 -- apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx | git apply -R)
+          ! grep -q beginForegroundHandoff src/features/settings/SettingsAuthRouteScreen.tsx
+          ../../e2e-signin/build.sh "$RUNNER_TEMP/apps/without-fix.app"
 
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
@@ -94,14 +80,28 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Run sign-in test
-        run: e2e-signin/run.sh "${{ matrix.expectation }}" apps/mobile/build/Build/Products/Release-iphonesimulator/T3Code.app "$RUNNER_TEMP/signin-test"
+      - name: Test without the fix (expect sign-in stuck)
+        id: without
+        continue-on-error: true
+        run: e2e-signin/run.sh expect-stuck "$RUNNER_TEMP/apps/without-fix.app" "$RUNNER_TEMP/signin-test/without-fix"
 
-      - name: Upload recording and screenshots
+      - name: Test with the fix (expect sign-in works)
+        id: with
+        continue-on-error: true
+        run: e2e-signin/run.sh expect-works "$RUNNER_TEMP/apps/with-fix.app" "$RUNNER_TEMP/signin-test/with-fix"
+
+      - name: Upload recordings and screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.variant }}
+          name: signin-test
           path: ${{ runner.temp }}/signin-test
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Result
+        if: always()
+        run: |
+          echo "Without the fix, sign-in got stuck as expected: ${{ steps.without.outcome }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "With the fix, sign-in works: ${{ steps.with.outcome }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${{ steps.without.outcome }}" = success ] && [ "${{ steps.with.outcome }}" = success ]

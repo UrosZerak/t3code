@@ -14,7 +14,9 @@ phones = [d for d in runtimes[ios[-1]] if d["name"].startswith("iPhone") and "Pr
 print(phones[0]["udid"])
 ')
 echo "Simulator: $udid"
-xcrun simctl boot "$udid" || true
+xcrun simctl shutdown "$udid" 2>/dev/null || true
+xcrun simctl erase "$udid"
+xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 
