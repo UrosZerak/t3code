@@ -4,6 +4,11 @@ appId: com.t3tools.t3code
     permissions:
       all: allow
 - openLink: t3code://settings/auth
+- runFlow:
+    when:
+      visible: "Open in .*T3 Code.*"
+    commands:
+      - tapOn: "Open"
 - extendedWaitUntil:
     visible: "Continue with GitHub"
     timeout: 90000

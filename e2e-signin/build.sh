@@ -8,7 +8,7 @@ xcodebuild \
   -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath build \
-  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
   build 2>&1 | tail -300
 mkdir -p "$(dirname "$1")"
 rm -rf "$1"

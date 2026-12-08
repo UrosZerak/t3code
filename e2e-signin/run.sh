@@ -7,9 +7,10 @@ out=$3
 mkdir -p "$out"
 
 udid=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
+import json, re, sys
 runtimes = json.load(sys.stdin)["devices"]
-ios = sorted((r for r in runtimes if "iOS" in r), key=lambda r: [int(p) for p in r.rsplit("iOS-", 1)[1].split("-")])
+version = lambda r: [int(p) for p in re.search(r"SimRuntime\.iOS-([\d-]+)$", r).group(1).split("-")]
+ios = sorted((r for r in runtimes if re.search(r"SimRuntime\.iOS-[\d-]+$", r) and runtimes[r]), key=version)
 phones = [d for d in runtimes[ios[-1]] if d["name"].startswith("iPhone") and "Pro" in d["name"]] or [d for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")]
 print(phones[0]["udid"])
 ')
