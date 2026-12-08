@@ -11,7 +11,7 @@ permissions:
 jobs:
   simulator:
     name: ${{ matrix.variant }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -80,7 +80,7 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
+            ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tail -300
 
       - name: Setup Java
